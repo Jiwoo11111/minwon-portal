@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:context="http://www.springframework.org/schema/context"
+       xmlns:mvc="http://www.springframework.org/schema/mvc"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
+                           http://www.springframework.org/schema/context http://www.springframework.org/schema/context/spring-context.xsd
+                           http://www.springframework.org/schema/mvc http://www.springframework.org/schema/mvc/spring-mvc.xsd">
+
+    <context:component-scan base-package="egovframework" use-default-filters="false">
+        <context:include-filter type="annotation" expression="org.springframework.stereotype.Controller"/>
+        <context:include-filter type="annotation" expression="org.springframework.web.bind.annotation.ControllerAdvice"/>
+    </context:component-scan>
+
+    <mvc:annotation-driven/>
+
+    <!--
+        인터셉터 실행 순서
+          1) CsrfInterceptor  : 모든 POST 요청의 CSRF 토큰 검증
+          2) AuthInterceptor  : 로그인 여부 확인 (비로그인 허용 URL 제외)
+          3) AdminInterceptor : /admin/** 는 관리자 권한만 허용
+    -->
+    <mvc:interceptors>
+        <mvc:interceptor>
+            <mvc:mapping path="/**"/>
+            <bean class="egovframework.cmpl.cmm.interceptor.CsrfInterceptor"/>
+        </mvc:interceptor>
+        <mvc:interceptor>
+            <mvc:mapping path="/**"/>
+            <mvc:exclude-mapping path="/main.do"/>
+            <mvc:exclude-mapping path="/login.do"/>
+            <mvc:exclude-mapping path="/loginAction.do"/>
+            <mvc:exclude-mapping path="/join.do"/>
+            <mvc:exclude-mapping path="/joinAction.do"/>
+            <mvc:exclude-mapping path="/idCheck.do"/>
+            <mvc:exclude-mapping path="/notice/list.do"/>
+            <mvc:exclude-mapping path="/notice/view.do"/>
+            <!-- 공지 첨부는 공개. 민원 첨부는 FileController 에서 본인/관리자 여부를 직접 확인 -->
+            <mvc:exclude-mapping path="/file/download.do"/>
+            <bean class="egovframework.cmpl.cmm.interceptor.AuthInterceptor"/>
+        </mvc:interceptor>
+        <mvc:interceptor>
+            <mvc:mapping path="/admin/**"/>
+            <bean class="egovframework.cmpl.cmm.interceptor.AdminInterceptor"/>
+        </mvc:interceptor>
+    </mvc:interceptors>
+
+    <bean class="org.springframework.web.servlet.view.InternalResourceViewResolver">
+        <property name="viewClass" value="org.springframework.web.servlet.view.JstlView"/>
+        <property name="prefix" value="/WEB-INF/jsp/"/>
+        <property name="suffix" value=".jsp"/>
+    </bean>
+
+    <!-- 서블릿 3.0 표준 멀티파트 (용량 제한은 web.xml multipart-config) -->
+    <bean id="multipartResolver" class="org.springframework.web.multipart.support.StandardServletMultipartResolver"/>
+</beans>

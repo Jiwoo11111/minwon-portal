@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="egovframework.cmpl.complaint.service.impl.ComplaintMapper">
+
+    <insert id="insertComplaint" useGeneratedKeys="true" keyProperty="cmplId" keyColumn="CMPL_ID">
+        INSERT INTO TB_COMPLAINT (USER_ID, CMPL_TYPE_CD, TITLE, CONTENT, STATUS_CD, REG_DT, DEL_YN)
+        VALUES (#{userId}, #{cmplTypeCd}, #{title}, #{content}, #{statusCd}, NOW(), 'N')
+    </insert>
+
+    <sql id="complaintWhere">
+        WHERE C.DEL_YN = 'N'
+        <if test="userId != null and userId != ''">
+            AND C.USER_ID = #{userId}
+        </if>
+        <if test="searchStatusCd != null and searchStatusCd != ''">
+            AND C.STATUS_CD = #{searchStatusCd}
+        </if>
+        <if test="searchTypeCd != null and searchTypeCd != ''">
+            AND C.CMPL_TYPE_CD = #{searchTypeCd}
+        </if>
+        <if test="searchKeyword != null and searchKeyword != ''">
+            <choose>
+                <when test="searchCondition == 'content'">
+                    AND C.CONTENT LIKE CONCAT('%', #{searchKeyword}, '%')
+                </when>
+                <when test="searchCondition == 'writer'">
+                    AND U.USER_NM = #{searchKeyword}
+                </when>
+                <otherwise>
+                    AND C.TITLE LIKE CONCAT('%', #{searchKeyword}, '%')
+                </otherwise>
+            </choose>
+        </if>
+        <if test="validBgnDe">
+            AND C.REG_DT &gt;= CAST(#{searchBgnDe} AS DATE)
+        </if>
+        <if test="validEndDe">
+            AND C.REG_DT &lt; TIMESTAMPADD(DAY, 1, CAST(#{searchEndDe} AS DATE))
+        </if>
+    </sql>
+
+    <select id="selectComplaintList" resultType="ComplaintVO">
+        SELECT C.CMPL_ID, C.USER_ID, U.USER_NM, C.CMPL_TYPE_CD, T.CODE_NM AS CMPL_TYPE_NM,
+               C.TITLE, C.STATUS_CD, S.CODE_NM AS STATUS_NM, C.REG_DT, C.END_DT,
+               (SELECT COUNT(*) FROM TB_FILE F
+                 WHERE F.REF_TYPE = 'COMPLAINT' AND F.REF_ID = C.CMPL_ID AND F.DEL_YN = 'N') AS FILE_CNT
+          FROM TB_COMPLAINT C
+          JOIN TB_USER U      ON U.USER_ID = C.USER_ID
+          LEFT JOIN TB_CODE T ON T.GROUP_CD = 'CMPL_TYPE'   AND T.CODE = C.CMPL_TYPE_CD
+          LEFT JOIN TB_CODE S ON S.GROUP_CD = 'CMPL_STATUS' AND S.CODE = C.STATUS_CD
+        <include refid="complaintWhere"/>
+         ORDER BY ${sortSql}
+         LIMIT #{recordCountPerPage} OFFSET #{firstIndex}
+    </select>
+    <!-- ↑ ${sortSql} 은 ComplaintSearchVO 의 화이트리스트에서만 나온다 (요청값 직접 사용 X) -->
+
+    <select id="selectComplaintListCnt" resultType="int">
+        SELECT COUNT(*)
+          FROM TB_COMPLAINT C
+          JOIN TB_USER U ON U.USER_ID = C.USER_ID
+        <include refid="complaintWhere"/>
+    </select>
+
+    <select id="selectComplaint" resultType="ComplaintVO">
+        SELECT C.CMPL_ID, C.USER_ID, U.USER_NM, U.TEL_NO, U.EMAIL,
+               C.CMPL_TYPE_CD, T.CODE_NM AS CMPL_TYPE_NM, C.TITLE, C.CONTENT,
+               C.STATUS_CD, S.CODE_NM AS STATUS_NM,
+               C.ANSWER, C.ANSWER_ID, A.USER_NM AS ANSWER_NM, C.ANSWER_DT, C.END_DT,
+               C.REG_DT, C.MOD_ID, C.MOD_DT
+          FROM TB_COMPLAINT C
+          JOIN TB_USER U      ON U.USER_ID = C.USER_ID
+          LEFT JOIN TB_USER A ON A.USER_ID = C.ANSWER_ID
+          LEFT JOIN TB_CODE T ON T.GROUP_CD = 'CMPL_TYPE'   AND T.CODE = C.CMPL_TYPE_CD
+          LEFT JOIN TB_CODE S ON S.GROUP_CD = 'CMPL_STATUS' AND S.CODE = C.STATUS_CD
+         WHERE C.CMPL_ID = #{cmplId}
+           AND C.DEL_YN = 'N'
+    </select>
+
+    <update id="updateStatus">
+        UPDATE TB_COMPLAINT
+           SET STATUS_CD = #{toStatus},
+        <if test="finish">
+               ANSWER    = #{answer},
+               ANSWER_ID = #{procId},
+               ANSWER_DT = NOW(),
+               END_DT    = NOW(),
+        </if>
+               MOD_ID    = #{procId},
+               MOD_DT    = NOW()
+         WHERE CMPL_ID   = #{cmplId}
+           AND STATUS_CD = #{fromStatus}
+           AND DEL_YN    = 'N'
+    </update>
+
+    <update id="cancelComplaint">
+        UPDATE TB_COMPLAINT
+           SET DEL_YN = 'Y',
+               MOD_ID = #{userId},
+               MOD_DT = NOW()
+         WHERE CMPL_ID   = #{cmplId}
+           AND USER_ID   = #{userId}
+           AND STATUS_CD = 'S01'
+           AND DEL_YN    = 'N'
+    </update>
+
+    <insert id="insertHist" useGeneratedKeys="true" keyProperty="histId" keyColumn="HIST_ID">
+        INSERT INTO TB_COMPLAINT_HIST (CMPL_ID, BEFORE_STATUS, AFTER_STATUS, PROC_ID, PROC_DT, MEMO)
+        VALUES (#{cmplId}, #{beforeStatus}, #{afterStatus}, #{procId}, NOW(), #{memo})
+    </insert>
+
+    <select id="selectHistList" resultType="ComplaintHistVO">
+        SELECT H.HIST_ID, H.CMPL_ID, H.BEFORE_STATUS, B.CODE_NM AS BEFORE_STATUS_NM,
+               H.AFTER_STATUS, A.CODE_NM AS AFTER_STATUS_NM,
+               H.PROC_ID, U.USER_NM AS PROC_NM, H.PROC_DT, H.MEMO
+          FROM TB_COMPLAINT_HIST H
+          LEFT JOIN TB_USER U ON U.USER_ID = H.PROC_ID
+          LEFT JOIN TB_CODE B ON B.GROUP_CD = 'CMPL_STATUS' AND B.CODE = H.BEFORE_STATUS
+          LEFT JOIN TB_CODE A ON A.GROUP_CD = 'CMPL_STATUS' AND A.CODE = H.AFTER_STATUS
+         WHERE H.CMPL_ID = #{cmplId}
+         ORDER BY H.PROC_DT, H.HIST_ID
+    </select>
+
+    <select id="selectMyStatusCount" resultType="StatVO">
+        SELECT STATUS_CD AS CODE, COUNT(*) AS CNT
+          FROM TB_COMPLAINT
+         WHERE USER_ID = #{userId}
+           AND DEL_YN = 'N'
+         GROUP BY STATUS_CD
+    </select>
+
+    <!-- 엑셀 : 현재는 검색조건과 관계없이 전체 (→ 유지보수 Issue #5 개선 대상) -->
+    <select id="selectComplaintListForExcel" resultType="ComplaintVO">
+        SELECT C.CMPL_ID, U.USER_NM, T.CODE_NM AS CMPL_TYPE_NM, C.TITLE,
+               S.CODE_NM AS STATUS_NM, C.REG_DT, C.END_DT
+          FROM TB_COMPLAINT C
+          JOIN TB_USER U      ON U.USER_ID = C.USER_ID
+          LEFT JOIN TB_CODE T ON T.GROUP_CD = 'CMPL_TYPE'   AND T.CODE = C.CMPL_TYPE_CD
+          LEFT JOIN TB_CODE S ON S.GROUP_CD = 'CMPL_STATUS' AND S.CODE = C.STATUS_CD
+         WHERE C.DEL_YN = 'N'
+         ORDER BY C.CMPL_ID DESC
+    </select>
+</mapper>

@@ -1,0 +1,61 @@
+<%-- 공통 헤더 : 페이지에서 pageTitle, menu 를 c:set 한 뒤 include --%>
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf-token" content="<c:out value='${sessionScope.CSRF_TOKEN}'/>">
+<title><c:out value="${pageTitle}"/> | 우리동네 민원창구</title>
+<link rel="stylesheet" href="${ctx}/css/common.css">
+<script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
+<script src="${ctx}/js/common.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">본문 바로가기</a>
+<header class="gnb-wrap">
+    <div class="top-bar">
+        <div class="inner">
+            <span class="gov">이 누리집은 포트폴리오용 데모 사이트입니다</span>
+            <div class="util">
+                <c:choose>
+                    <c:when test="${not empty sessionScope.loginVO}">
+                        <span class="who"><strong><c:out value="${sessionScope.loginVO.userNm}"/></strong>님
+                            <c:if test="${sessionScope.loginVO.admin}"><em class="tag-admin">관리자</em></c:if></span>
+                        <c:if test="${not sessionScope.loginVO.admin}"><a href="${ctx}/mypage.do">마이페이지</a></c:if>
+                        <form action="${ctx}/logout.do" method="post" class="inline">
+                            <input type="hidden" name="_csrf" value="<c:out value='${sessionScope.CSRF_TOKEN}'/>">
+                            <button type="submit" class="link-btn">로그아웃</button>
+                        </form>
+                    </c:when>
+                    <c:otherwise>
+                        <a href="${ctx}/login.do">로그인</a>
+                        <a href="${ctx}/join.do">회원가입</a>
+                    </c:otherwise>
+                </c:choose>
+            </div>
+        </div>
+    </div>
+    <div class="inner header-main">
+        <a class="logo" href="${ctx}/main.do"><span class="logo-mark">民</span><span>우리동네 <b>민원창구</b></span></a>
+        <nav class="gnb" aria-label="주 메뉴">
+            <c:choose>
+                <c:when test="${sessionScope.loginVO.admin}">
+                    <a href="${ctx}/admin/complaint/list.do" class="${menu eq 'admComplaint' ? 'on' : ''}">민원관리</a>
+                    <a href="${ctx}/notice/list.do" class="${menu eq 'notice' ? 'on' : ''}">공지관리</a>
+                    <a href="${ctx}/admin/user/list.do" class="${menu eq 'admUser' ? 'on' : ''}">회원관리</a>
+                    <a href="${ctx}/admin/code/list.do" class="${menu eq 'admCode' ? 'on' : ''}">공통코드</a>
+                    <a href="${ctx}/admin/stat/main.do" class="${menu eq 'admStat' ? 'on' : ''}">통계</a>
+                </c:when>
+                <c:otherwise>
+                    <a href="${ctx}/notice/list.do" class="${menu eq 'notice' ? 'on' : ''}">공지사항</a>
+                    <a href="${ctx}/complaint/form.do" class="${menu eq 'cmplForm' ? 'on' : ''}">민원신청</a>
+                    <a href="${ctx}/complaint/myList.do" class="${menu eq 'cmplMy' ? 'on' : ''}">내 민원 조회</a>
+                    <a href="${ctx}/mypage.do" class="${menu eq 'mypage' ? 'on' : ''}">마이페이지</a>
+                </c:otherwise>
+            </c:choose>
+        </nav>
+    </div>
+</header>
+<%-- 처리 결과 메시지 : JS 문자열에 직접 넣지 않고 data 속성(HTML 이스케이프)으로 전달 → common.js 가 alert --%>
+<c:if test="${not empty msg}"><div id="flashMsg" data-msg="<c:out value='${msg}'/>" hidden></div></c:if>
+<main id="content" class="inner content">

@@ -1,0 +1,26 @@
+-- =====================================================================
+-- [유지보수 Issue #3] 성능 테스트용 더미 민원 10,000건
+--   - 한 번 실행할 때마다 1만 건씩 추가된다. (10번 실행 = 10만 건)
+--   - 숫자표(0~9)를 4번 CROSS JOIN 해서 1~10000 을 만든다 (프로시저 없이 어떤 버전에서도 동작)
+-- =====================================================================
+INSERT INTO TB_COMPLAINT (USER_ID, CMPL_TYPE_CD, TITLE, CONTENT, STATUS_CD, REG_DT, END_DT, DEL_YN)
+SELECT CONCAT('user', 1 + MOD(n, 5)),
+       CONCAT('T0', 1 + MOD(n, 5)),
+       CONCAT('[더미] 성능 테스트 민원 ', n),
+       '인덱스 전후 조회 속도 비교를 위한 더미 데이터입니다.',
+       CONCAT('S0', 1 + MOD(n * 7, 5)),
+       TIMESTAMPADD(MINUTE, -n * 50, NOW()),
+       CASE WHEN MOD(n * 7, 5) IN (3, 4) THEN TIMESTAMPADD(MINUTE, -n * 50 + 60 * 24 * (1 + MOD(n, 9)), NOW()) END,
+       'N'
+  FROM (SELECT a.d + b.d * 10 + c.d * 100 + e.d * 1000 + 1 AS n
+          FROM (SELECT 0 AS d UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4
+                UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9) a
+         CROSS JOIN (SELECT 0 AS d UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4
+                UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9) b
+         CROSS JOIN (SELECT 0 AS d UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4
+                UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9) c
+         CROSS JOIN (SELECT 0 AS d UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4
+                UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9) e
+       ) seq;
+
+SELECT COUNT(*) AS TOTAL_COMPLAINT FROM TB_COMPLAINT;

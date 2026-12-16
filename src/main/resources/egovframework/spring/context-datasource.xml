@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:jdbc="http://www.springframework.org/schema/jdbc"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
+                           http://www.springframework.org/schema/jdbc http://www.springframework.org/schema/jdbc/spring-jdbc.xsd">
+
+    <!--
+        프로파일
+          local   : H2 내장 DB(MariaDB 호환 모드). 설치 없이 바로 실행. 서버 재시작 시 데이터 초기화.
+          mariadb : 실제 MariaDB (로컬 MariaDB 또는 AWS RDS). globals.properties 의 Globals.DB.* 사용.
+        실행 시 -Dspring.profiles.active=mariadb 로 전환 (기본값은 web.xml 의 spring.profiles.default=local)
+    -->
+    <beans profile="local">
+        <jdbc:embedded-database id="dataSource" type="H2" database-name="minwon;MODE=MariaDB;DB_CLOSE_DELAY=-1">
+            <jdbc:script location="classpath:db/h2/schema.sql" encoding="UTF-8"/>
+            <jdbc:script location="classpath:db/data.sql" encoding="UTF-8"/>
+        </jdbc:embedded-database>
+    </beans>
+
+    <beans profile="mariadb">
+        <bean id="dataSource" class="org.apache.commons.dbcp2.BasicDataSource" destroy-method="close">
+            <property name="driverClassName" value="org.mariadb.jdbc.Driver"/>
+            <property name="url" value="${Globals.DB.Url}"/>
+            <property name="username" value="${Globals.DB.UserName}"/>
+            <property name="password" value="${Globals.DB.Password}"/>
+            <property name="initialSize" value="5"/>
+            <property name="maxTotal" value="20"/>
+            <property name="validationQuery" value="SELECT 1"/>
+            <property name="testWhileIdle" value="true"/>
+        </bean>
+    </beans>
+</beans>

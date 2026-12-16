@@ -1,0 +1,11 @@
+#!/bin/sh
+# /opt/tomcat/bin/setenv.sh 로 복사해서 사용 (chmod 750, chown tomcat)
+# 이 파일에 실제 비밀번호를 넣어 저장소에 커밋하지 마세요.
+export JAVA_OPTS="$JAVA_OPTS \
+  -Dspring.profiles.active=mariadb \
+  -DGlobals.DB.Url=jdbc:mariadb://RDS_ENDPOINT:3306/minwon?characterEncoding=UTF-8 \
+  -DGlobals.DB.UserName=minwon \
+  -DGlobals.DB.Password=CHANGE_ME \
+  -DGlobals.fileStorePath=/data/minwon/upload \
+  -Duser.timezone=Asia/Seoul \
+  -Xms256m -Xmx512m"

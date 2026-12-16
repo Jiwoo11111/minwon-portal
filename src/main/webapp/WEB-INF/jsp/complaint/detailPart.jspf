@@ -1,0 +1,40 @@
+<%-- 민원 상세 공통 부분 (사용자/관리자 화면에서 함께 사용) --%>
+<div class="view-title">
+    <span class="badge s-${complaint.statusCd}"><c:out value="${complaint.statusNm}"/></span>
+    <c:out value="${complaint.title}"/>
+</div>
+<table class="tbl-view">
+    <tr><th>민원번호</th><td>${complaint.cmplId}</td><th>민원유형</th><td><c:out value="${complaint.cmplTypeNm}"/></td></tr>
+    <tr><th>신청일시</th><td><fmt:formatDate value="${complaint.regDt}" pattern="yyyy-MM-dd HH:mm"/></td>
+        <th>처리종료일시</th><td><fmt:formatDate value="${complaint.endDt}" pattern="yyyy-MM-dd HH:mm"/></td></tr>
+    <tr><th>내용</th><td colspan="3" style="min-height:120px">${fn:replace(fn:escapeXml(complaint.content), LF, '<br>')}</td></tr>
+    <tr><th>첨부파일</th><td colspan="3">
+        <c:choose>
+            <c:when test="${empty fileList}"><span class="muted">없음</span></c:when>
+            <c:otherwise><ul class="file-list"><c:forEach var="f" items="${fileList}">
+                <li><a href="${ctx}/file/download.do?fileId=${f.fileId}"><c:out value="${f.orgFileNm}"/></a> <span class="muted">(${f.fileSizeText})</span></li>
+            </c:forEach></ul></c:otherwise>
+        </c:choose>
+    </td></tr>
+    <c:if test="${not empty complaint.answer}">
+    <tr><th>${complaint.statusCd eq 'S05' ? '반려 사유' : '처리 결과(답변)'}</th>
+        <td colspan="3" style="background:#fbfcfe">${fn:replace(fn:escapeXml(complaint.answer), LF, '<br>')}
+            <div class="muted" style="font-size:13px;margin-top:8px">답변자 <c:out value="${complaint.answerNm}"/> · <fmt:formatDate value="${complaint.answerDt}" pattern="yyyy-MM-dd HH:mm"/></div></td></tr>
+    </c:if>
+</table>
+
+<section class="box" style="margin-top:20px">
+    <h3>처리 이력</h3>
+    <ul class="timeline">
+        <c:forEach var="h" items="${histList}">
+            <li>
+                <b>
+                    <c:if test="${not empty h.beforeStatusNm}"><c:out value="${h.beforeStatusNm}"/> → </c:if>
+                    <c:out value="${h.afterStatusNm}"/>
+                </b>
+                <span class="when"> · <fmt:formatDate value="${h.procDt}" pattern="yyyy-MM-dd HH:mm"/> · <c:out value="${h.procNm}"/></span>
+                <c:if test="${not empty h.memo}"><div class="memo"><c:out value="${h.memo}"/></div></c:if>
+            </li>
+        </c:forEach>
+    </ul>
+</section>

@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="egovframework.cmpl.user.service.impl.UserMapper">
+
+    <select id="selectUser" resultType="UserVO">
+        SELECT USER_ID, USER_PW, USER_NM, TEL_NO, EMAIL, AUTH_CD,
+               LOGIN_FAIL_CNT, LOCK_YN, LAST_LOGIN_DT, REG_DT
+          FROM TB_USER
+         WHERE USER_ID = #{userId}
+    </select>
+
+    <select id="countUserId" resultType="int">
+        SELECT COUNT(*) FROM TB_USER WHERE USER_ID = #{userId}
+    </select>
+
+    <insert id="insertUser">
+        INSERT INTO TB_USER (USER_ID, USER_PW, USER_NM, TEL_NO, EMAIL, AUTH_CD, LOGIN_FAIL_CNT, LOCK_YN, REG_DT)
+        VALUES (#{userId}, #{userPw}, #{userNm}, #{telNo}, #{email}, #{authCd}, 0, 'N', NOW())
+    </insert>
+
+    <update id="updateMyInfo">
+        UPDATE TB_USER
+           SET TEL_NO = #{telNo},
+               EMAIL  = #{email},
+               MOD_DT = NOW()
+         WHERE USER_ID = #{userId}
+    </update>
+
+    <update id="updatePassword">
+        UPDATE TB_USER
+           SET USER_PW = #{userPw},
+               MOD_DT  = NOW()
+         WHERE USER_ID = #{userId}
+    </update>
+
+    <update id="increaseLoginFail">
+        UPDATE TB_USER
+           SET LOCK_YN        = CASE WHEN LOGIN_FAIL_CNT + 1 &gt;= 5 THEN 'Y' ELSE LOCK_YN END,
+               LOGIN_FAIL_CNT = LOGIN_FAIL_CNT + 1
+         WHERE USER_ID = #{userId}
+    </update>
+
+    <update id="updateLoginSuccess">
+        UPDATE TB_USER
+           SET LOGIN_FAIL_CNT = 0,
+               LAST_LOGIN_DT  = NOW()
+         WHERE USER_ID = #{userId}
+    </update>
+
+    <update id="unlockUser">
+        UPDATE TB_USER
+           SET LOCK_YN        = 'N',
+               LOGIN_FAIL_CNT = 0,
+               MOD_DT         = NOW()
+         WHERE USER_ID = #{userId}
+    </update>
+
+    <sql id="userWhere">
+        <where>
+            <if test="searchKeyword != null and searchKeyword != ''">
+                <choose>
+                    <when test="searchCondition == 'id'">AND USER_ID LIKE CONCAT('%', #{searchKeyword}, '%')</when>
+                    <otherwise>AND USER_NM LIKE CONCAT('%', #{searchKeyword}, '%')</otherwise>
+                </choose>
+            </if>
+            <if test="searchLockYn == 'Y'.toString() or searchLockYn == 'N'.toString()">
+                AND LOCK_YN = #{searchLockYn}
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectUserList" resultType="UserVO">
+        SELECT USER_ID, USER_NM, TEL_NO, EMAIL, AUTH_CD, LOGIN_FAIL_CNT, LOCK_YN, LAST_LOGIN_DT, REG_DT
+          FROM TB_USER
+        <include refid="userWhere"/>
+         ORDER BY REG_DT DESC, USER_ID
+         LIMIT #{recordCountPerPage} OFFSET #{firstIndex}
+    </select>
+
+    <select id="selectUserListCnt" resultType="int">
+        SELECT COUNT(*) FROM TB_USER
+        <include refid="userWhere"/>
+    </select>
+
+    <insert id="insertLoginLog">
+        INSERT INTO TB_LOGIN_LOG (USER_ID, LOGIN_IP, LOGIN_DT, SUCCESS_YN, FAIL_REASON)
+        VALUES (#{userId}, #{loginIp}, NOW(), #{successYn}, #{failReason})
+    </insert>
+
+    <sql id="loginLogWhere">
+        <where>
+            <if test="searchKeyword != null and searchKeyword != ''">
+                AND USER_ID LIKE CONCAT('%', #{searchKeyword}, '%')
+            </if>
+            <if test="searchSuccessYn == 'Y'.toString() or searchSuccessYn == 'N'.toString()">
+                AND SUCCESS_YN = #{searchSuccessYn}
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectLoginLogList" resultType="LoginLogVO">
+        SELECT LOG_ID, USER_ID, LOGIN_IP, LOGIN_DT, SUCCESS_YN, FAIL_REASON
+          FROM TB_LOGIN_LOG
+        <include refid="loginLogWhere"/>
+         ORDER BY LOG_ID DESC
+         LIMIT #{recordCountPerPage} OFFSET #{firstIndex}
+    </select>
+
+    <select id="selectLoginLogListCnt" resultType="int">
+        SELECT COUNT(*) FROM TB_LOGIN_LOG
+        <include refid="loginLogWhere"/>
+    </select>
+</mapper>

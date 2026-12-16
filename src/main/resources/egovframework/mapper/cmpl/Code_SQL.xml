@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="egovframework.cmpl.code.service.impl.CodeMapper">
+
+    <select id="selectCodeGroupList" resultType="CodeGroupVO">
+        SELECT G.GROUP_CD, G.GROUP_NM, G.GROUP_DC, G.USE_YN, G.REG_DT, G.MOD_DT,
+               (SELECT COUNT(*) FROM TB_CODE C WHERE C.GROUP_CD = G.GROUP_CD) AS CODE_CNT
+          FROM TB_CODE_GROUP G
+         ORDER BY G.GROUP_CD
+    </select>
+
+    <select id="selectCodeGroup" resultType="CodeGroupVO">
+        SELECT GROUP_CD, GROUP_NM, GROUP_DC, USE_YN, REG_ID, REG_DT, MOD_ID, MOD_DT
+          FROM TB_CODE_GROUP
+         WHERE GROUP_CD = #{groupCd}
+    </select>
+
+    <select id="selectCodeList" resultType="CodeVO">
+        SELECT GROUP_CD, CODE, CODE_NM, SORT_ORD, USE_YN, REG_DT, MOD_DT
+          FROM TB_CODE
+         WHERE GROUP_CD = #{groupCd}
+        <if test="useOnly">
+           AND USE_YN = 'Y'
+        </if>
+         ORDER BY SORT_ORD, CODE
+    </select>
+
+    <select id="selectCode" resultType="CodeVO">
+        SELECT GROUP_CD, CODE, CODE_NM, SORT_ORD, USE_YN
+          FROM TB_CODE
+         WHERE GROUP_CD = #{groupCd}
+           AND CODE = #{code}
+    </select>
+
+    <insert id="insertCodeGroup">
+        INSERT INTO TB_CODE_GROUP (GROUP_CD, GROUP_NM, GROUP_DC, USE_YN, REG_ID, REG_DT)
+        VALUES (#{groupCd}, #{groupNm}, #{groupDc}, #{useYn}, #{regId}, NOW())
+    </insert>
+
+    <update id="updateCodeGroup">
+        UPDATE TB_CODE_GROUP
+           SET GROUP_NM = #{groupNm},
+               GROUP_DC = #{groupDc},
+               USE_YN   = #{useYn},
+               MOD_ID   = #{modId},
+               MOD_DT   = NOW()
+         WHERE GROUP_CD = #{groupCd}
+    </update>
+
+    <insert id="insertCode">
+        INSERT INTO TB_CODE (GROUP_CD, CODE, CODE_NM, SORT_ORD, USE_YN, REG_ID, REG_DT)
+        VALUES (#{groupCd}, #{code}, #{codeNm}, #{sortOrd}, #{useYn}, #{regId}, NOW())
+    </insert>
+
+    <update id="updateCode">
+        UPDATE TB_CODE
+           SET CODE_NM  = #{codeNm},
+               SORT_ORD = #{sortOrd},
+               USE_YN   = #{useYn},
+               MOD_ID   = #{modId},
+               MOD_DT   = NOW()
+         WHERE GROUP_CD = #{groupCd}
+           AND CODE     = #{code}
+    </update>
+</mapper>

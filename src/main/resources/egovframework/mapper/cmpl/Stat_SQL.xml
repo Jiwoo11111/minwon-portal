@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="egovframework.cmpl.stat.service.impl.StatMapper">
+
+    <select id="selectYearList" resultType="int">
+        SELECT DISTINCT YEAR(REG_DT) AS YY
+          FROM TB_COMPLAINT
+         WHERE DEL_YN = 'N'
+         ORDER BY YY DESC
+    </select>
+
+    <!-- 월별 신청 건수 -->
+    <select id="selectMonthlyCount" resultType="StatVO">
+        SELECT MONTH(REG_DT) AS CODE, COUNT(*) AS CNT
+          FROM TB_COMPLAINT
+         WHERE DEL_YN = 'N'
+           AND YEAR(REG_DT) = #{year}
+         GROUP BY MONTH(REG_DT)
+         ORDER BY CODE
+    </select>
+
+    <!-- 유형별 건수 + 평균 처리일수 (완료 건만, 시간 단위로 계산해 소수 첫째 자리까지) -->
+    <select id="selectTypeStat" resultType="StatVO">
+        SELECT T.CODE AS CODE, T.CODE_NM AS LABEL,
+               COUNT(C.CMPL_ID) AS CNT,
+               COALESCE(ROUND(AVG(CASE WHEN C.STATUS_CD = 'S04'
+                                       THEN TIMESTAMPDIFF(HOUR, C.REG_DT, C.END_DT) END) / 24.0, 1), 0) AS AVG_DAYS
+          FROM TB_CODE T
+          LEFT JOIN TB_COMPLAINT C
+            ON C.CMPL_TYPE_CD = T.CODE
+           AND C.DEL_YN = 'N'
+           AND YEAR(C.REG_DT) = #{year}
+         WHERE T.GROUP_CD = 'CMPL_TYPE'
+         GROUP BY T.CODE, T.CODE_NM, T.SORT_ORD
+         ORDER BY T.SORT_ORD
+    </select>
+
+    <select id="selectStatusCount" resultType="StatVO">
+        SELECT S.CODE AS CODE, S.CODE_NM AS LABEL, COUNT(C.CMPL_ID) AS CNT
+          FROM TB_CODE S
+          LEFT JOIN TB_COMPLAINT C
+            ON C.STATUS_CD = S.CODE
+           AND C.DEL_YN = 'N'
+           AND YEAR(C.REG_DT) = #{year}
+         WHERE S.GROUP_CD = 'CMPL_STATUS'
+         GROUP BY S.CODE, S.CODE_NM, S.SORT_ORD
+         ORDER BY S.SORT_ORD
+    </select>
+
+    <select id="selectAvgProcDays" resultType="double">
+        SELECT ROUND(AVG(TIMESTAMPDIFF(HOUR, REG_DT, END_DT)) / 24.0, 1)
+          FROM TB_COMPLAINT
+         WHERE DEL_YN = 'N'
+           AND STATUS_CD = 'S04'
+           AND YEAR(REG_DT) = #{year}
+    </select>
+</mapper>
